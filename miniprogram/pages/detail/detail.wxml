@@ -1,0 +1,709 @@
+<!-- pages/detail/detail.wxml -->
+<view class="container" wx:if="{{task}}">
+  <!-- 任务信息卡片 -->
+  <view class="card task-info-card">
+    <view class="task-info-name">{{task.name}}</view>
+    <view class="task-info-meta">
+      <text class="meta-tag meta-tag-type type-{{task.type}}" wx:if="{{task.typeText}}">{{task.typeText}}</text>
+      <text class="meta-tag" wx:if="{{task.position}}">{{task.position}}</text>
+      <text class="meta-tag" wx:if="{{task.company}}">{{task.company}}</text>
+    </view>
+  </view>
+
+  <!-- 步骤指示器 -->
+  <view class="steps-bar" wx:if="{{task.type !== 'preparation'}}">
+    <view class="step-item {{currentStep >= 1 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep > 1 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep > 1}}">✓</text>
+        <text wx:else>1</text>
+      </view>
+      <text class="step-text">上传录音</text>
+    </view>
+    <view class="step-line {{currentStep > 1 ? 'line-active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 2 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep > 2 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep > 2}}">✓</text>
+        <text wx:else>2</text>
+      </view>
+      <text class="step-text">转写执行</text>
+    </view>
+    <view class="step-line {{currentStep > 2 ? 'line-active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 3 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep > 3 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep > 3}}">✓</text>
+        <text wx:else>3</text>
+      </view>
+      <text class="step-text">调整格式</text>
+    </view>
+    <view class="step-line {{currentStep > 3 ? 'line-active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 4 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep > 4 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep > 4}}">✓</text>
+        <text wx:else>4</text>
+      </view>
+      <text class="step-text">AI评估</text>
+    </view>
+    <view class="step-line {{currentStep > 4 ? 'line-active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 5 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep >= 5 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep >= 5}}">✓</text>
+        <text wx:else>5</text>
+      </view>
+      <text class="step-text">查看结果</text>
+    </view>
+  </view>
+
+  <!-- 定向备面步骤指示器 -->
+  <view class="steps-bar" wx:if="{{task.type === 'preparation'}}">
+    <view class="step-item {{currentStep >= 1 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep > 1 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep > 1}}">✓</text>
+        <text wx:else>1</text>
+      </view>
+      <text class="step-text">信息预处理</text>
+    </view>
+    <view class="step-line {{currentStep > 1 ? 'line-active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 2 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep > 2 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep > 2}}">✓</text>
+        <text wx:else>2</text>
+      </view>
+      <text class="step-text">生成问题</text>
+    </view>
+    <view class="step-line {{currentStep > 2 ? 'line-active' : ''}}"></view>
+    <view class="step-item {{currentStep >= 3 ? 'step-active' : ''}}">
+      <view class="step-circle {{currentStep >= 3 ? 'step-done' : ''}}">
+        <text wx:if="{{currentStep >= 3}}">✓</text>
+        <text wx:else>3</text>
+      </view>
+      <text class="step-text">查看结果</text>
+    </view>
+  </view>
+
+  <!-- 步骤1：上传录音 -->
+  <view class="step-content" wx:if="{{task.type !== 'preparation' && currentStep === 1}}">
+    <view class="card upload-card">
+      <view wx:if="{{!isUploading}}">
+        <view class="upload-icon-wrap">
+          <text class="upload-icon">🎙️</text>
+        </view>
+        <view class="upload-title">上传面试录音</view>
+        <view class="upload-desc">支持 mp3、wav 格式，从微信聊天记录中选择音频文件</view>
+        <view class="btn-primary upload-btn" bindtap="chooseAudioFile">
+          <text>选择音频文件</text>
+        </view>
+        <view class="upload-tips">提示：文件大小不超过100MB</view>
+      </view>
+
+      <!-- 云存储上传进度 -->
+      <view wx:if="{{isUploading}}" class="uploading-state">
+        <view class="loading-spinner"></view>
+        <view class="uploading-text">正在上传到云端...</view>
+        <view class="progress-bar-wrap" wx:if="{{uploadProgress > 0}}">
+          <view class="progress-bar" style="width: {{uploadProgress}}%"></view>
+        </view>
+        <view class="progress-text" wx:if="{{uploadProgress > 0}}">{{uploadProgress}}%</view>
+      </view>
+
+      <!-- 分割线 -->
+      <view class="upload-divider" wx:if="{{!isUploading}}">
+        <view class="divider-line"></view>
+        <text class="divider-text">或</text>
+        <view class="divider-line"></view>
+      </view>
+
+      <!-- 跳过按钮：直接输入文本 -->
+      <view wx:if="{{!isUploading}}">
+        <view class="btn-skip skip-btn" bindtap="skipToManualInput">
+          <text>跳过，直接输入文本</text>
+        </view>
+        <view class="skip-tips">已有文字记录？直接粘贴开始评估</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 步骤2：转写执行 -->
+  <view class="step-content" wx:if="{{task.type !== 'preparation' && currentStep === 2}}">
+    <!-- 有录音文件：转写流程 -->
+    <block wx:if="{{(task.audioCloudFileID || task.audioPath) && !task.transcript}}">
+      <!-- 已上传文件信息 -->
+      <view class="card">
+        <view class="section-title">录音文件</view>
+        <view class="file-info">
+          <text class="file-icon">🎵</text>
+          <view class="file-detail">
+            <view class="file-name text-ellipsis">{{task.audioName}}</view>
+            <view class="file-meta">已上传，等待转写</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 转写操作 -->
+      <view class="card" wx:if="{{!isTranscribing}}">
+        <view class="section-title">语音转文字</view>
+        <view class="transcribe-desc">将录音文件发送到语音识别API，自动转为文字记录</view>
+        <view class="btn-primary transcribe-btn" bindtap="startTranscription">
+          <text>开始转写</text>
+        </view>
+        <view class="manual-entry">
+          <text class="manual-desc">该录音文件长度为 {{audioDurationMinutes > 0 ? audioDurationMinutes : '--'}} 分钟，需要消耗 {{audioDurationMinutes > 0 ? audioDurationMinutes : '--'}} 积分。</text>
+        </view>
+      </view>
+
+      <!-- 转写进度 -->
+      <view class="card" wx:if="{{isTranscribing}}">
+        <view class="transcribing-state">
+          <view class="loading-spinner"></view>
+          <view class="transcribing-text">正在转写...</view>
+          <view class="progress-bar-wrap" wx:if="{{uploadProgress > 0}}">
+            <view class="progress-bar" style="width: {{uploadProgress}}%"></view>
+          </view>
+          <view class="progress-text" wx:if="{{uploadProgress > 0}}">{{uploadProgress}}%</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 转写完成：显示 ASR 原始结果 -->
+    <block wx:else>
+      <view class="card">
+        <view class="section-header">
+          <text class="section-title">ASR 原始转写结果</text>
+          <text class="edit-btn" bindtap="toggleEditTranscript">
+            {{transcriptEditable ? '保存' : '编辑'}}
+          </text>
+        </view>
+        <textarea
+          wx:if="{{transcriptEditable}}"
+          class="transcript-edit-area"
+          value="{{editedTranscript}}"
+          bindinput="onTranscriptEdit"
+          auto-height
+          placeholder="请输入或编辑面试文字记录"
+        />
+        <scroll-view class="transcript-preview-scroll" scroll-y="true" wx:else>
+          <view class="transcript-preview">{{editedTranscript || task.transcript}}</view>
+        </scroll-view>
+        <view class="transcript-stats">
+          <text>{{transcriptLength}} 字</text>
+        </view>
+      </view>
+      <view class="btn-primary next-step-btn" bindtap="goToFormat">
+        <text>调整格式</text>
+      </view>
+    </block>
+  </view>
+
+  <!-- 步骤3：调整格式 -->
+  <view class="step-content" wx:if="{{task.type !== 'preparation' && currentStep === 3}}">
+    <view class="card">
+      <view class="section-header">
+        <text class="section-title">调整对话格式</text>
+        <text class="edit-btn" bindtap="toggleEditTranscript">
+          {{transcriptEditable ? '保存' : '编辑'}}
+        </text>
+      </view>
+      <textarea
+        wx:if="{{transcriptEditable}}"
+        class="transcript-edit-area"
+        value="{{editedTranscript}}"
+        bindinput="onTranscriptEdit"
+        auto-height
+        placeholder="请输入或编辑面试文字记录"
+      />
+      <scroll-view class="transcript-preview-scroll" scroll-y="true" wx:else>
+        <view class="transcript-preview">{{editedTranscript || task.transcript}}</view>
+      </scroll-view>
+      <view class="transcript-stats">
+        <text>{{transcriptLength}} 字</text>
+      </view>
+    </view>
+
+    <!-- 格式化操作 -->
+    <view class="card" wx:if="{{!isEvaluating}}">
+      <view class="section-title">智能格式化</view>
+      <view class="transcribe-desc">使用大模型将上方文本整理为“面试官：”和“候选人：”的对话格式</view>
+      <view class="points-hint">当前 {{transcriptLength}} 字，预计消耗 {{formatPoints}} 积分（每 3000 字 1 积分）</view>
+      <view class="btn-primary transcribe-btn" bindtap="formatTranscript">
+        <text>大模型格式化</text>
+      </view>
+    </view>
+
+    <!-- 格式化中 -->
+    <view class="card" wx:if="{{isEvaluating}}">
+      <view class="transcribing-state">
+        <view class="loading-spinner"></view>
+        <view class="transcribing-text">正在格式化...</view>
+      </view>
+    </view>
+
+    <view class="btn-primary next-step-btn" bindtap="goToEvaluation">
+      <text>进入AI评估</text>
+    </view>
+  </view>
+
+  <!-- 步骤4：评估 -->
+  <view class="step-content" wx:if="{{task.type !== 'preparation' && currentStep === 4}}">
+    <!-- 转写文字预览 -->
+    <view class="card">
+      <view class="section-header">
+        <text class="section-title">面试文字记录</text>
+        <text class="edit-btn" bindtap="toggleEditTranscript">
+          {{transcriptEditable ? '保存' : '编辑'}}
+        </text>
+      </view>
+      <textarea
+        wx:if="{{transcriptEditable}}"
+        class="transcript-edit-area"
+        value="{{editedTranscript}}"
+        bindinput="onTranscriptEdit"
+        auto-height
+        placeholder="请输入或编辑面试文字记录"
+      />
+      <view class="transcript-preview" wx:else>{{editedTranscript || task.transcript}}</view>
+      <view class="transcript-stats">
+        <text>{{transcriptLength}} 字</text>
+      </view>
+    </view>
+
+    <!-- AI评估操作 -->
+    <view class="card" wx:if="{{!isEvaluating}}">
+      <view class="section-title">AI智能评估</view>
+      <view class="evaluate-desc">将文字记录发送给大模型，获取专业的面试评分和改进建议</view>
+      <view class="points-hint">当前 {{transcriptLength}} 字，预计消耗 {{evaluatePoints}} 积分（每 3000 字 2 积分）</view>
+      <view class="evaluate-features">
+        <view class="feature-item"><text class="feature-icon">📊</text><text>多维度评分</text></view>
+        <view class="feature-item"><text class="feature-icon">💬</text><text>逐题分析</text></view>
+        <view class="feature-item"><text class="feature-icon">💡</text><text>改进建议</text></view>
+      </view>
+      <view class="btn-primary evaluate-btn" bindtap="startEvaluation">
+        <text>开始AI评估</text>
+      </view>
+    </view>
+
+    <!-- 评估中状态 -->
+    <view class="card" wx:if="{{isEvaluating}}">
+      <view class="evaluating-state">
+        <view class="loading-spinner"></view>
+        <view class="evaluating-text">AI正在分析面试记录...</view>
+        <view class="evaluating-subtext">这可能需要30秒左右，请耐心等待</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 步骤5：结果展示 -->
+  <view class="step-content" wx:if="{{task.type !== 'preparation' && currentStep === 5 && evaluation}}">
+    <!-- 总分卡片 -->
+    <view class="card score-card">
+      <view class="score-label">面试综合评分</view>
+      <view class="score-main">
+        <text class="score-number">{{evaluation.overallScore}}</text>
+        <text class="score-unit">分</text>
+      </view>
+      <view class="score-grade">
+        <text wx:if="{{evaluation.overallScore >= 90}}">优秀 🌟</text>
+        <text wx:elif="{{evaluation.overallScore >= 75}}">良好 👍</text>
+        <text wx:elif="{{evaluation.overallScore >= 60}}">合格 ✅</text>
+        <text wx:else>需改进 💪</text>
+      </view>
+    </view>
+
+    <!-- 维度评分 -->
+    <view class="card" wx:if="{{evaluation.dimensions}}">
+      <view class="section-title">维度评分</view>
+      <view class="dimension-list">
+        <view class="dimension-item" wx:if="{{evaluation.dimensions.communication}}">
+          <view class="dim-header">
+            <text class="dim-name">沟通表达</text>
+            <text class="dim-score">{{evaluation.dimensions.communication}}分</text>
+          </view>
+          <view class="dim-bar-wrap">
+            <view class="dim-bar" style="width: {{evaluation.dimensions.communication}}%"></view>
+          </view>
+          <view class="dim-feedback" wx:if="{{evaluation.dimensionsFeedback.communication}}">{{evaluation.dimensionsFeedback.communication}}</view>
+        </view>
+
+        <view class="dimension-item" wx:if="{{evaluation.dimensions.professionalism}}">
+          <view class="dim-header">
+            <text class="dim-name">专业能力</text>
+            <text class="dim-score">{{evaluation.dimensions.professionalism}}分</text>
+          </view>
+          <view class="dim-bar-wrap">
+            <view class="dim-bar" style="width: {{evaluation.dimensions.professionalism}}%"></view>
+          </view>
+          <view class="dim-feedback" wx:if="{{evaluation.dimensionsFeedback.professionalism}}">{{evaluation.dimensionsFeedback.professionalism}}</view>
+        </view>
+
+        <view class="dimension-item" wx:if="{{evaluation.dimensions.logic}}">
+          <view class="dim-header">
+            <text class="dim-name">逻辑思维</text>
+            <text class="dim-score">{{evaluation.dimensions.logic}}分</text>
+          </view>
+          <view class="dim-bar-wrap">
+            <view class="dim-bar" style="width: {{evaluation.dimensions.logic}}%"></view>
+          </view>
+          <view class="dim-feedback" wx:if="{{evaluation.dimensionsFeedback.logic}}">{{evaluation.dimensionsFeedback.logic}}</view>
+        </view>
+
+        <view class="dimension-item" wx:if="{{evaluation.dimensions.confidence}}">
+          <view class="dim-header">
+            <text class="dim-name">自信度</text>
+            <text class="dim-score">{{evaluation.dimensions.confidence}}分</text>
+          </view>
+          <view class="dim-bar-wrap">
+            <view class="dim-bar" style="width: {{evaluation.dimensions.confidence}}%"></view>
+          </view>
+          <view class="dim-feedback" wx:if="{{evaluation.dimensionsFeedback.confidence}}">{{evaluation.dimensionsFeedback.confidence}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 整体评价 -->
+    <view class="card" wx:if="{{evaluation.overallFeedback}}">
+      <view class="section-title">整体评价</view>
+      <view class="feedback-text">{{evaluation.overallFeedback}}</view>
+    </view>
+
+    <!-- 亮点与不足 -->
+    <view class="card" wx:if="{{evaluation.strengths || evaluation.weaknesses}}">
+      <view class="section-title">亮点与不足</view>
+      <view class="sw-section" wx:if="{{evaluation.strengths && evaluation.strengths.length > 0}}">
+        <view class="sw-label sw-good">✨ 亮点</view>
+        <view class="sw-list">
+          <view class="sw-item" wx:for="{{evaluation.strengths}}" wx:key="index">{{item}}</view>
+        </view>
+      </view>
+      <view class="sw-section" wx:if="{{evaluation.weaknesses && evaluation.weaknesses.length > 0}}">
+        <view class="sw-label sw-bad">⚠️ 不足</view>
+        <view class="sw-list">
+          <view class="sw-item" wx:for="{{evaluation.weaknesses}}" wx:key="index">{{item}}</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 问答分析 -->
+    <view class="card" wx:if="{{evaluation.qaAnalysis && evaluation.qaAnalysis.length > 0}}">
+      <view class="section-title">逐题分析 ({{evaluation.qaAnalysis.length}}题)</view>
+      <view class="qa-list">
+        <view 
+          class="qa-item" 
+          wx:for="{{evaluation.qaAnalysis}}" 
+          wx:key="index"
+          data-index="{{index}}"
+          bindtap="toggleQaExpand"
+        >
+          <view class="qa-header">
+            <view class="qa-question text-ellipsis-2">Q{{index + 1}}: {{item.question}}</view>
+            <view class="qa-score">{{item.score}}分</view>
+          </view>
+          <view class="qa-expand-content" wx:if="{{expandedQaIndex === index}}">
+            <view class="qa-section">
+              <view class="qa-section-label">候选人回答：</view>
+              <view class="qa-section-text">{{item.answer}}</view>
+            </view>
+            <view class="qa-section">
+              <view class="qa-section-label">评价：</view>
+              <view class="qa-section-text">{{item.feedback}}</view>
+            </view>
+            <view class="qa-section">
+              <view class="qa-section-label qa-suggestion-label">💡 改进建议：</view>
+              <view class="qa-section-text qa-suggestion-text">{{item.suggestion}}</view>
+            </view>
+          </view>
+          <view class="qa-toggle" wx:else>
+            <text class="qa-toggle-text">点击展开详情</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 改进建议 -->
+    <view class="card" wx:if="{{evaluation.suggestions && evaluation.suggestions.length > 0}}">
+      <view class="section-title">改进建议</view>
+      <view class="suggestion-list">
+        <view class="suggestion-item" wx:for="{{evaluation.suggestions}}" wx:key="index">
+          <text class="suggestion-num">{{index + 1}}</text>
+          <text class="suggestion-text">{{item}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 重新评估按钮 -->
+    <view class="btn-secondary re-evaluate-btn" bindtap="reEvaluate">重新评估</view>
+  </view>
+
+  <!-- ========== 定向备面：步骤1 信息预处理 ========== -->
+  <view class="step-content" wx:if="{{task.type === 'preparation' && currentStep === 1}}">
+    <!-- 已上传材料预览 -->
+    <view class="card" wx:if="{{task.jobDescImage}}">
+      <view class="section-title">意向岗位需求截图</view>
+      <image class="prep-image-preview" src="{{task.jobDescImage}}" mode="aspectFit" />
+    </view>
+
+    <view class="card" wx:if="{{task.resumeImage}}">
+      <view class="section-title">自身简历截图</view>
+      <image class="prep-image-preview" src="{{task.resumeImage}}" mode="aspectFit" />
+    </view>
+
+    <view class="card" wx:if="{{task.selfDescText}}">
+      <view class="section-title">自身情况描述</view>
+      <view class="prep-text-preview">{{task.selfDescText}}</view>
+    </view>
+
+    <!-- 无岗位截图提示 -->
+    <view class="card" wx:if="{{!task.jobDescImage}}">
+      <view class="prep-empty-state">
+        <text class="prep-empty-icon">📋</text>
+        <text class="prep-empty-text">未上传岗位需求截图</text>
+        <text class="prep-empty-hint">请在创建任务时上传意向岗位需求截图</text>
+      </view>
+    </view>
+
+    <!-- 预处理操作 -->
+    <view class="card" wx:if="{{!isPreprocessing && task.jobDescImage}}">
+      <view class="section-title">信息预处理</view>
+      <view class="transcribe-desc">对岗位需求截图进行OCR识别，并通过大模型整理为结构化的招聘需求信息</view>
+      <view class="btn-primary transcribe-btn" bindtap="startPreprocess">
+        <text>开始信息预处理</text>
+      </view>
+    </view>
+
+    <!-- 预处理中 -->
+    <view class="card" wx:if="{{isPreprocessing}}">
+      <view class="transcribing-state">
+        <view class="loading-spinner"></view>
+        <view class="transcribing-text">正在预处理信息...</view>
+        <view class="evaluating-subtext">OCR识别与大模型整理可能需要数十秒</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 定向备面：步骤2 生成问题 ========== -->
+  <view class="step-content" wx:if="{{task.type === 'preparation' && currentStep === 2}}">
+    <!-- 岗位需求信息（可编辑） -->
+    <view class="card">
+      <view class="section-header">
+        <text class="section-title">招聘岗位需求信息</text>
+      </view>
+      <textarea
+        class="transcript-edit-area prep-edit-area"
+        value="{{editedJobDescText}}"
+        bindinput="onPrepJobDescEdit"
+        placeholder="岗位需求信息（可编辑修改）"
+      />
+    </view>
+
+    <!-- 自身情况描述（可编辑） -->
+    <view class="card">
+      <view class="section-header">
+        <text class="section-title">自身情况描述</text>
+      </view>
+      <textarea
+        class="transcript-edit-area prep-edit-area"
+        value="{{editedSelfDescText}}"
+        bindinput="onPrepSelfDescEdit"
+        placeholder="描述自身情况（可编辑修改，选填）"
+      />
+    </view>
+
+    <!-- 岗位匹配度分析（当自身情况描述已填写时自动分析） -->
+    <view class="card" wx:if="{{isAnalyzingMatch}}">
+      <view class="transcribing-state">
+        <view class="loading-spinner"></view>
+        <view class="transcribing-text">正在分析岗位匹配度...</view>
+        <view class="evaluating-subtext">根据岗位需求与您的情况描述进行综合评估</view>
+      </view>
+    </view>
+
+    <block wx:if="{{jobMatchResult && !isAnalyzingMatch}}">
+      <!-- 匹配度分数卡片 -->
+      <view class="card match-score-card">
+        <view class="match-score-label">岗位匹配度</view>
+        <view class="match-score-main">
+          <text class="match-score-number">{{jobMatchResult.matchScore}}</text>
+          <text class="match-score-unit">分</text>
+        </view>
+        <view class="match-level {{jobMatchResult.matchScore >= 85 ? 'level-high' : jobMatchResult.matchScore >= 70 ? 'level-good' : jobMatchResult.matchScore >= 55 ? 'level-mid' : jobMatchResult.matchScore >= 40 ? 'level-low' : 'level-weak'}}">
+          <text>{{jobMatchResult.matchLevel}}</text>
+        </view>
+      </view>
+
+      <!-- 综合评价 -->
+      <view class="card" wx:if="{{jobMatchResult.overallAnalysis}}">
+        <view class="section-title">综合评价</view>
+        <view class="feedback-text">{{jobMatchResult.overallAnalysis}}</view>
+      </view>
+
+      <!-- 优势与差距 -->
+      <view class="card" wx:if="{{jobMatchResult.strengths || jobMatchResult.gaps}}">
+        <view class="section-title">匹配详情</view>
+        <view class="sw-section" wx:if="{{jobMatchResult.strengths && jobMatchResult.strengths.length > 0}}">
+          <view class="sw-label sw-good">✅ 匹配优势</view>
+          <view class="sw-list">
+            <view class="sw-item" wx:for="{{jobMatchResult.strengths}}" wx:key="index">{{item}}</view>
+          </view>
+        </view>
+        <view class="sw-section" wx:if="{{jobMatchResult.gaps && jobMatchResult.gaps.length > 0}}">
+          <view class="sw-label sw-bad">⚠️ 主要差距</view>
+          <view class="sw-list">
+            <view class="sw-item" wx:for="{{jobMatchResult.gaps}}" wx:key="index">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 提升建议 -->
+      <view class="card" wx:if="{{jobMatchResult.suggestions && jobMatchResult.suggestions.length > 0}}">
+        <view class="section-title">提升建议</view>
+        <view class="suggestion-list">
+          <view class="suggestion-item" wx:for="{{jobMatchResult.suggestions}}" wx:key="index">
+            <text class="suggestion-num">{{index + 1}}</text>
+            <text class="suggestion-text">{{item}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 生成配置 -->
+    <view class="card" wx:if="{{!isGeneratingQA}}">
+      <view class="section-title">生成配置</view>
+      <view class="prep-config-row">
+        <text class="prep-config-label">面试问题数量</text>
+        <view class="prep-count-input-wrap">
+          <input
+            class="prep-count-input"
+            type="number"
+            value="{{prepQuestionCount}}"
+            bindinput="onPrepCountInput"
+          />
+          <text class="prep-count-unit">个</text>
+        </view>
+      </view>
+      <view class="prep-config-hint">上限30个，预计消耗 {{prepQuestionCount}} 积分（每5个问题1积分）</view>
+      <view class="btn-primary transcribe-btn" bindtap="startGenerateQA">
+        <text>生成面试问题</text>
+      </view>
+    </view>
+
+    <!-- 生成中 -->
+    <view class="card" wx:if="{{isGeneratingQA}}">
+      <view class="evaluating-state">
+        <view class="loading-spinner"></view>
+        <view class="evaluating-text">正在生成面试问题...</view>
+        <view class="evaluating-subtext">大模型正在根据岗位需求生成问题与参考回答</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- ========== 定向备面：步骤3 查看结果 ========== -->
+  <view class="step-content" wx:if="{{task.type === 'preparation' && currentStep === 3 && prepQuestions}}">
+    <!-- 结果统计 -->
+    <view class="card prep-summary-card">
+      <view class="prep-summary-icon">✅</view>
+      <view class="prep-summary-text">
+        <view class="prep-summary-title">已生成 {{prepQuestions.length}} 个面试问题</view>
+        <view class="prep-summary-desc">点击下方卡片展开查看参考回答</view>
+      </view>
+    </view>
+
+    <!-- 岗位匹配度分析结果 -->
+    <block wx:if="{{jobMatchResult}}">
+      <!-- 匹配度分数卡片 -->
+      <view class="card match-score-card">
+        <view class="match-score-label">岗位匹配度</view>
+        <view class="match-score-main">
+          <text class="match-score-number">{{jobMatchResult.matchScore}}</text>
+          <text class="match-score-unit">分</text>
+        </view>
+        <view class="match-level {{jobMatchResult.matchScore >= 85 ? 'level-high' : jobMatchResult.matchScore >= 70 ? 'level-good' : jobMatchResult.matchScore >= 55 ? 'level-mid' : jobMatchResult.matchScore >= 40 ? 'level-low' : 'level-weak'}}">
+          <text>{{jobMatchResult.matchLevel}}</text>
+        </view>
+      </view>
+
+      <!-- 综合评价 -->
+      <view class="card" wx:if="{{jobMatchResult.overallAnalysis}}">
+        <view class="section-title">综合评价</view>
+        <view class="feedback-text">{{jobMatchResult.overallAnalysis}}</view>
+      </view>
+
+      <!-- 优势与差距 -->
+      <view class="card" wx:if="{{jobMatchResult.strengths || jobMatchResult.gaps}}">
+        <view class="section-title">匹配详情</view>
+        <view class="sw-section" wx:if="{{jobMatchResult.strengths && jobMatchResult.strengths.length > 0}}">
+          <view class="sw-label sw-good">✅ 匹配优势</view>
+          <view class="sw-list">
+            <view class="sw-item" wx:for="{{jobMatchResult.strengths}}" wx:key="index">{{item}}</view>
+          </view>
+        </view>
+        <view class="sw-section" wx:if="{{jobMatchResult.gaps && jobMatchResult.gaps.length > 0}}">
+          <view class="sw-label sw-bad">⚠️ 主要差距</view>
+          <view class="sw-list">
+            <view class="sw-item" wx:for="{{jobMatchResult.gaps}}" wx:key="index">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 提升建议 -->
+      <view class="card" wx:if="{{jobMatchResult.suggestions && jobMatchResult.suggestions.length > 0}}">
+        <view class="section-title">提升建议</view>
+        <view class="suggestion-list">
+          <view class="suggestion-item" wx:for="{{jobMatchResult.suggestions}}" wx:key="index">
+            <text class="suggestion-num">{{index + 1}}</text>
+            <text class="suggestion-text">{{item}}</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 问答列表 -->
+    <view class="card" wx:if="{{prepQuestions.length > 0}}">
+      <view class="section-title">面试问题与参考回答</view>
+      <view class="qa-list">
+        <view
+          class="qa-item"
+          wx:for="{{prepQuestions}}"
+          wx:key="index"
+          data-index="{{index}}"
+          bindtap="togglePrepQaExpand"
+        >
+          <view class="qa-header">
+            <view class="qa-question text-ellipsis-2">Q{{index + 1}}: {{item.question}}</view>
+          </view>
+          <view class="qa-expand-content" wx:if="{{expandedPrepQaIndex === index}}">
+            <view class="qa-section">
+              <view class="qa-section-label qa-suggestion-label">💡 参考回答：</view>
+              <view class="qa-section-text qa-suggestion-text">{{item.answer}}</view>
+            </view>
+          </view>
+          <view class="qa-toggle" wx:else>
+            <text class="qa-toggle-text">点击展开参考回答</text>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 重新生成按钮 -->
+    <view class="btn-secondary re-evaluate-btn" bindtap="regenerateQA">重新生成</view>
+  </view>
+</view>
+
+<!-- 全屏文本输入 -->
+<view class="text-input-overlay" wx:if="{{showManualInput}}">
+  <view class="text-input-header">
+    <text class="text-input-title">输入面试记录</text>
+    <text class="text-input-count">{{manualTextLength}} 字</text>
+  </view>
+  <view class="text-input-body">
+    <textarea
+      class="text-input-area"
+      placeholder="请粘贴或输入面试的文字记录..."
+      value="{{manualText}}"
+      bindinput="onManualTextInput"
+      maxlength="-1"
+      adjust-position="{{true}}"
+      cursor-spacing="20"
+    />
+  </view>
+  <view class="text-input-footer">
+    <view class="btn-secondary text-input-btn" bindtap="closeManualInput">返回</view>
+    <view class="btn-primary text-input-btn" bindtap="confirmManualInput">保存</view>
+  </view>
+</view>

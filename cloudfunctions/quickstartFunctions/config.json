@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "openapi": [
+      "wxacode.get"
+    ]
+  },
+  "timeout": 60,
+  "memorySize": 512,
+  "runtime": "Nodejs16"
+}

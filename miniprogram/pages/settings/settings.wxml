@@ -1,0 +1,147 @@
+<!-- pages/settings/settings.wxml -->
+<view class="container">
+  <!-- 模式切换 -->
+  <view class="mode-toggle">
+    <view class="mode-option {{mode === 'api' ? 'mode-active' : ''}}" bindtap="switchMode" data-mode="api">
+      <text class="mode-icon">🔑</text>
+      <text>API模式</text>
+    </view>
+    <view class="mode-option {{mode === 'user' ? 'mode-active' : ''}}" bindtap="switchMode" data-mode="user">
+      <text class="mode-icon">👤</text>
+      <text>用户模式</text>
+    </view>
+  </view>
+
+  <!-- API模式：配置自有API -->
+  <block wx:if="{{mode === 'api'}}">
+  <!-- 语音转文字 API 配置 -->
+  <view class="config-section">
+    <view class="section-header-bar">
+      <text class="section-header-icon">🎙️</text>
+      <text class="section-header-title">语音转文字 (ASR)</text>
+      <text class="section-header-tag">英语面试修改为16k_en</text>
+    </view>
+    <view class="card">
+      <view class="form-item">
+        <text class="form-label">腾讯云地域</text>
+        <input
+          class="form-input"
+          placeholder="ap-guangzhou"
+          value="{{apiConfig.asrRegion}}"
+          disabled="{{true}}"
+        />
+      </view>
+      <view class="form-item">
+        <text class="form-label">引擎模型类型</text>
+        <input
+          class="form-input"
+          placeholder="16k_zh"
+          value="{{apiConfig.asrEngineModelType}}"
+          bindinput="onAsrEngineModelTypeInput"
+        />
+      </view>
+      <view class="form-item form-item-inline">
+        <text class="form-label">说话人分离</text>
+        <switch
+          class="asr-switch"
+          checked="{{apiConfig.asrSpeakerDiarization}}"
+          bindchange="onAsrSpeakerDiarizationChange"
+        />
+      </view>
+      <view class="form-item" wx:if="{{apiConfig.asrSpeakerDiarization}}">
+        <text class="form-label">说话人数量</text>
+        <input
+          class="form-input"
+          placeholder="2"
+          type="number"
+          value="{{apiConfig.asrSpeakerNumber}}"
+          disabled="{{true}}"
+        />
+      </view>
+      <view class="form-tip">
+        通过云函数调用腾讯云 ASR SDK。ASR 密钥已配置到云函数环境变量，前端不再保存，请勿在设置页填写密钥。
+      </view>
+    </view>
+  </view>
+
+  <!-- 大模型 API 配置 -->
+  <view class="config-section">
+    <view class="section-header-bar">
+      <text class="section-header-icon">🤖</text>
+      <text class="section-header-title">大模型 API (LLM)</text>
+      <text class="section-header-tag required-tag">暂时不可更改</text>
+    </view>
+    <view class="card">
+      <view class="form-item">
+        <text class="form-label">API 地址</text>
+        <input
+          class="form-input"
+          placeholder="https://api.deepseek.com/v1/chat/completions"
+          value="{{apiConfig.llmApiUrl}}"
+          disabled="{{true}}"
+        />
+      </view>
+      <view class="form-item">
+        <text class="form-label">模型名称</text>
+        <input
+          class="form-input"
+          placeholder="deepseek-v4-flash"
+          value="{{apiConfig.llmModel}}"
+          disabled="{{true}}"
+        />
+      </view>
+      <view class="form-tip">
+        默认使用 DeepSeek。LLM API 密钥已配置到云函数环境变量，前端不再保存；可在此修改 API 地址和模型名称。
+      </view>
+    </view>
+  </view>
+
+  <!-- 使用说明 -->
+  <view class="card tips-card">
+    <view class="tips-title">使用说明</view>
+    <view class="tips-item">1. 默认使用 DeepSeek，LLM API 密钥由云函数环境变量管理</view>
+    <view class="tips-item">2. 语音转文字为选填项，通过云函数调用腾讯云 ASR，未配置时可手动输入</view>
+    <view class="tips-item">3. 腾讯云 ASR 密钥已迁移到云函数环境变量，前端不再保存或传递密钥</view>
+    <view class="tips-item">4. 如需调整 ASR 地域、引擎模型或说话人分离，请在本页修改</view>
+  </view>
+
+  <!-- 操作按钮 -->
+  <view class="action-bar">
+    <view class="btn-secondary reset-btn" bindtap="clearConfig">清除配置</view>
+    <view class="btn-primary save-btn" bindtap="saveConfig">保存配置</view>
+  </view>
+  </block>
+
+  <!-- 用户模式：授权登录 -->
+  <block wx:else>
+    <view class="card user-mode-card">
+      <view class="user-mode-icon">🔐</view>
+      <view class="user-mode-title">用户模式</view>
+      <view class="user-mode-desc">目前为纯试用阶段，每周发放60积分，总计3次。除录音外，所有信息均存在用户本地，云端录音会再执行完语音转录后删除，尽量减少信息泄露的风险。API模式考虑能够自行配置ASR/OCR/LLM，但考虑到使用风险，目前弃用</view>
+      <view class="user-mode-status">功能开发中，敬请期待</view>
+    </view>
+    <view class="card user-feature-card">
+      <view class="user-feature-item">
+        <text class="user-feature-icon">🎙️</text>
+        <view class="user-feature-text">
+          <view class="user-feature-name">面试评估</view>
+          <view class="user-feature-desc">每1分钟音频转录1积分，格式化每3000字1积分，AI分析每1000字1积分</view>
+        </view>
+      </view>
+      <view class="user-feature-item">
+        <text class="user-feature-icon">🤖</text>
+        <view class="user-feature-text">
+          <view class="user-feature-name">模拟面试</view>
+          <view class="user-feature-desc">功能开发中，敬请期待</view>
+        </view>
+      </view>
+      <view class="user-feature-item">
+        <text class="user-feature-icon">☁️</text>
+        <view class="user-feature-text">
+          <view class="user-feature-name">定向备面</view>
+          <view class="user-feature-desc">每5个问题与答案1积分</view>
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

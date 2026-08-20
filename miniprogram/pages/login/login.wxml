@@ -1,0 +1,28 @@
+<!-- pages/login/login.wxml -->
+<view class="login-page">
+  <view class="login-card">
+    <view class="logo-wrap">
+      <text class="logo-icon">🎤</text>
+    </view>
+    <view class="app-name">面试助手</view>
+    <view class="app-desc">AI 驱动的面试评估与模拟练习</view>
+
+    <view class="login-tips">
+      <text class="tips-text">首次使用需要授权微信登录</text>
+      <text class="tips-sub">登录后可同步您的面试任务数据</text>
+    </view>
+
+    <button
+      class="login-btn"
+      bindtap="handleLogin"
+      disabled="{{isLoggingIn}}"
+      loading="{{isLoggingIn}}"
+    >
+      {{isLoggingIn ? '登录中...' : '微信授权登录'}}
+    </button>
+  </view>
+
+  <view class="privacy-hint">
+    <text class="privacy-text">登录即表示您同意相关用户协议与隐私政策</text>
+  </view>
+</view>

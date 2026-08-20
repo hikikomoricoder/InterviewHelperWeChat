@@ -1,0 +1,230 @@
+<!-- pages/index/index.wxml -->
+<view class="container">
+  <!-- 顶部统计栏 -->
+  <view class="header">
+    <view class="header-left">
+      <view class="header-title">面试助手</view>
+      <view class="header-user" wx:if="{{userInfo}}">
+        <image class="user-avatar" src="{{userInfo.avatarUrl}}" mode="aspectFill" wx:if="{{userInfo.avatarUrl}}" />
+        <view class="user-avatar avatar-placeholder" wx:else>
+          <text class="avatar-placeholder-text">👤</text>
+        </view>
+        <text class="user-name">{{userInfo.nickName || '微信用户'}}</text>
+      </view>
+    </view>
+    <view class="header-right">
+      <view class="points-badge" wx:if="{{userInfo}}">
+        <text class="points-icon">💎</text>
+        <text class="points-num">{{currentPoints}}</text>
+      </view>
+      <text class="logout-text" bindtap="logout">退出</text>
+      <view class="settings-btn" bindtap="goToSettings">
+        <text class="settings-icon-text">⚙</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 任务统计 -->
+  <view class="stats-bar" wx:if="{{tasks.length > 0}}">
+    <view class="stat-item">
+      <text class="stat-num">{{totalCount}}</text>
+      <text class="stat-label">总任务</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <text class="stat-num">{{activeCount}}</text>
+      <text class="stat-label">进行中</text>
+    </view>
+    <view class="stat-divider"></view>
+    <view class="stat-item">
+      <text class="stat-num">{{completedCount}}</text>
+      <text class="stat-label">已完成</text>
+    </view>
+  </view>
+
+  <!-- 拖拽提示 -->
+  <view class="drag-hint" wx:if="{{tasks.length > 0 && !isDragging}}">
+    <text class="drag-hint-text">长按任务卡片向下拖拽至垃圾桶即可删除</text>
+  </view>
+
+  <!-- 任务列表 -->
+  <view class="task-list" wx:if="{{tasks.length > 0}}">
+    <view
+      class="task-card {{item.id === draggingId ? 'card-dragging' : ''}} {{isDragging && item.id !== draggingId ? 'card-dimmed' : ''}}"
+      wx:for="{{tasks}}"
+      wx:key="id"
+      data-id="{{item.id}}"
+      catchtouchstart="onDragStart"
+      catchtouchmove="onDragMove"
+      catchtouchend="onDragEnd"
+      style="{{item.id === draggingId ? 'transform: translateY(' + dragOffsetY + 'px);' : ''}}"
+    >
+      <view class="task-card-top">
+        <view class="task-name text-ellipsis">{{item.name}}</view>
+        <view class="task-tags">
+          <view class="task-type-tag type-{{item.type}}">{{item.typeText}}</view>
+          <view class="status-tag status-{{item.status}}">{{item.statusText}}</view>
+        </view>
+      </view>
+      <view class="task-info">
+        <view class="task-info-item">
+          <text class="info-label">岗位：</text>
+          <text class="info-value">{{item.position || '未填写'}}</text>
+        </view>
+        <view class="task-info-item" wx:if="{{item.company}}">
+          <text class="info-label">公司：</text>
+          <text class="info-value">{{item.company}}</text>
+        </view>
+      </view>
+      <view class="task-card-bottom">
+        <text class="task-time">{{item.timeText}}</text>
+        <view class="task-arrow">›</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 空状态 -->
+  <view class="empty-state" wx:else>
+    <view class="empty-icon-wrap">
+      <text class="empty-emoji">📋</text>
+    </view>
+    <view class="empty-text">还没有面试任务</view>
+    <view class="empty-subtext">点击右下角按钮创建第一个任务</view>
+  </view>
+
+  <!-- 悬浮创建按钮 -->
+  <view class="fab-btn" bindtap="openCreateTypeModal">
+    <text class="fab-icon">+</text>
+  </view>
+
+  <!-- 垃圾桶区域 -->
+  <view class="trash-zone {{isDragging ? 'trash-visible' : ''}} {{trashActive ? 'trash-active' : ''}}">
+    <view class="trash-btn">
+      <text class="trash-icon">🗑</text>
+    </view>
+    <text class="trash-label" wx:if="{{trashActive}}">松开删除</text>
+    <text class="trash-label" wx:elif="{{isDragging}}">拖到此处删除</text>
+  </view>
+
+  <!-- 选择创建类型弹窗 -->
+  <view class="modal-mask" wx:if="{{showCreateTypeModal}}" bindtap="closeCreateTypeModal">
+    <view class="modal-content" catchtap="preventTap">
+      <view class="modal-header">
+        <text class="modal-title">选择创建类型</text>
+        <text class="modal-close" bindtap="closeCreateTypeModal">×</text>
+      </view>
+      <view class="modal-body">
+        <view class="type-option type-evaluation" bindtap="selectCreateType" data-type="evaluation">
+          <view class="type-icon">📝</view>
+          <view class="type-info">
+            <view class="type-name">面试评价</view>
+            <view class="type-desc">上传录音，获取AI评估与改进建议</view>
+          </view>
+          <view class="type-arrow">›</view>
+        </view>
+        <view class="type-option type-mock" bindtap="selectCreateType" data-type="mock">
+          <view class="type-icon">🎤</view>
+          <view class="type-info">
+            <view class="type-name">模拟面试</view>
+            <view class="type-desc">创建模拟面试任务，随时练习复盘</view>
+          </view>
+          <view class="type-arrow">›</view>
+        </view>
+        <view class="type-option type-preparation" bindtap="selectCreateType" data-type="preparation">
+          <view class="type-icon">🎯</view>
+          <view class="type-info">
+            <view class="type-name">定向备面</view>
+            <view class="type-desc">上传意向岗位需求和简历，定向备考</view>
+          </view>
+          <view class="type-arrow">›</view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 创建任务弹窗 -->
+  <view class="modal-mask" wx:if="{{showCreateModal}}" bindtap="closeCreateModal">
+    <view class="modal-content create-modal-content" catchtap="preventTap">
+      <view class="modal-header">
+        <text class="modal-title">{{createType === 'mock' ? '创建模拟面试任务' : createType === 'preparation' ? '创建定向备面任务' : '创建面试评价任务'}}</text>
+        <text class="modal-close" bindtap="closeCreateModal">×</text>
+      </view>
+      <view class="modal-body">
+        <view class="form-item">
+          <text class="form-label">任务名称 <text class="required">*</text></text>
+          <input
+            class="form-input"
+            placeholder="如：前端工程师一面"
+            value="{{newTask.name}}"
+            bindinput="onNameInput"
+            maxlength="30"
+          />
+        </view>
+        <view class="form-item">
+          <text class="form-label">面试岗位 <text class="required">*</text></text>
+          <input
+            class="form-input"
+            placeholder="如：前端开发工程师"
+            value="{{newTask.position}}"
+            bindinput="onPositionInput"
+            maxlength="30"
+          />
+        </view>
+        <view class="form-item">
+          <text class="form-label">公司名称</text>
+          <input
+            class="form-input"
+            placeholder="选填"
+            value="{{newTask.company}}"
+            bindinput="onCompanyInput"
+            maxlength="30"
+          />
+        </view>
+        <view class="form-item" wx:if="{{createType === 'evaluation' || createType === 'preparation'}}">
+          <text class="form-label">{{createType === 'preparation' ? '意向岗位需求截图' : '岗位需求图片'}}</text>
+          <view class="image-upload-area" wx:if="{{!newTask.jobDescImage}}" bindtap="chooseJobDescImage">
+            <text class="upload-placeholder-icon">📷</text>
+            <text class="upload-placeholder-text">上传岗位需求描述图片</text>
+            <text class="upload-placeholder-hint">选填，支持相册或拍照</text>
+          </view>
+          <view class="image-preview-wrap" wx:else>
+            <image class="image-preview" src="{{newTask.jobDescImage}}" mode="aspectFit" bindtap="chooseJobDescImage"></image>
+            <view class="image-remove-btn" catchtap="removeJobDescImage">×</view>
+          </view>
+        </view>
+        <view class="form-item" wx:if="{{createType === 'preparation'}}">
+          <text class="form-label">自身情况描述 <text class="optional-hint">选填</text></text>
+          <textarea
+            class="form-textarea"
+            placeholder="如：我有3年Java开发经验，熟悉Spring Boot..."
+            value="{{newTask.selfDescText}}"
+            bindinput="onSelfDescInput"
+            maxlength="500"
+            auto-height
+          />
+        </view>
+        <view class="form-item" wx:if="{{createType === 'preparation'}}">
+          <text class="form-label">自身简历截图 <text class="optional-hint">选填</text></text>
+          <view class="image-upload-area" wx:if="{{!newTask.resumeImage}}" bindtap="chooseResumeImage">
+            <text class="upload-placeholder-icon">📄</text>
+            <text class="upload-placeholder-text">上传简历截图</text>
+            <text class="upload-placeholder-hint">选填，支持相册或拍照</text>
+          </view>
+          <view class="image-preview-wrap" wx:else>
+            <image class="image-preview" src="{{newTask.resumeImage}}" mode="aspectFit" bindtap="chooseResumeImage"></image>
+            <view class="image-remove-btn" catchtap="removeResumeImage">×</view>
+          </view>
+        </view>
+      </view>
+      <view class="modal-footer">
+        <view class="btn-secondary modal-btn" bindtap="closeCreateModal">取消</view>
+        <view class="btn-primary modal-btn" bindtap="confirmCreate">创建</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- 开发测试中悬浮窗 -->
+  <view class="dev-toast" wx:if="{{showDevToast}}">
+    <text class="dev-toast-text">开发测试中</text>
+  </view>
+</view>
